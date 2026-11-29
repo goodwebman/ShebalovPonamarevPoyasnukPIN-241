@@ -17,6 +17,8 @@
   `s3://staging/seoul_bike_sharing/source_ingested_on=<логическая_дата>/`.
 - Витрина: [notebooks/build_mart.ipynb](notebooks/build_mart.ipynb) и [docs/mart.md](docs/mart.md); таблица
   `hourly_rentals` - `s3://mart/seoul_bike_sharing/source_ingested_on=<логическая_дата>/hourly_rentals.parquet`.
+- Метрики: [notebooks/calculate_metrics.ipynb](notebooks/calculate_metrics.ipynb) и [docs/metrics.md](docs/metrics.md);
+  результаты - временные таблицы DuckDB в памяти ноутбука.
 
 ## Контур данных
 
