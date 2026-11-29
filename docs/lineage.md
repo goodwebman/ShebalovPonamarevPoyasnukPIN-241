@@ -37,33 +37,39 @@ s3://raw/seoul_bike_sharing/ingested_on=2026-10-24/SeoulBikeData.csv
 
 ## 2. Схема происхождения данных (data lineage)
 
-Пунктир - вход, который не участвует в обычном запуске. Овалы - временные таблицы и представления DuckDB, которые
-существуют только во время выполнения ноутбука.
+Пунктир - вход, который не участвует в обычном запуске. Скруглённые узлы - временные таблицы и представления DuckDB,
+которые существуют только во время выполнения ноутбука; в метке указаны ноутбук и ячейка, где они создаются.
 
 ```mermaid
 flowchart TD
     src["Источник UCI<br/>SeoulBikeData.csv (HTTP)"]
     fallback["data/source/SeoulBikeData.csv<br/>Git-снимок для ручного fallback"]
     raw["raw: s3://raw/seoul_bike_sharing/ingested_on=2026-10-24/<br/>SeoulBikeData.csv (8 760 строк)"]
-    raw_data(["TEMP VIEW raw_data<br/>profile_quality.ipynb"])
-    checked(["TEMP VIEW parsed_raw → checked_data<br/>profile_quality.ipynb"])
+    raw_data(["TEMP VIEW raw_data<br/>profile_quality.ipynb, ячейка setup"])
+    checked(["TEMP VIEW parsed_raw → checked_data<br/>profile_quality.ipynb, ячейки rule-helpers, prepare-sql"])
+    staging_data(["TEMP VIEW staging_data<br/>profile_quality.ipynb, ячейка prepare-sql"])
+    quarantine_data(["TEMP VIEW quarantine_data<br/>profile_quality.ipynb, ячейка prepare-sql"])
     staging["staging: s3://staging/seoul_bike_sharing/source_ingested_on=2026-10-24/<br/>staging.parquet (8 760 строк, 15 полей)"]
     quarantine["staging: …/source_ingested_on=2026-10-24/<br/>quarantine.parquet (0 строк)"]
-    mart_build(["TEMP TABLE hourly_rentals<br/>build_mart.ipynb"])
+    staging_view(["TEMP VIEW staging<br/>build_mart.ipynb, ячейка input"])
+    mart_build(["TEMP TABLE hourly_rentals<br/>build_mart.ipynb, ячейка build"])
     mart["mart: s3://mart/seoul_bike_sharing/source_ingested_on=2026-10-24/<br/>hourly_rentals.parquet (8 760 строк, 8 полей)"]
-    input(["TEMP TABLE hourly_rentals<br/>calculate_metrics.ipynb"])
-    overall(["TEMP TABLE metrics_overall<br/>общий итог, 1 строка"])
-    main(["TEMP TABLE metrics_by_day_type_hour<br/>основная группировка, 72 строки"])
-    refined(["TEMP TABLE metrics_by_season_day_type_hour<br/>уточняющая группировка, 288 строк"])
-    values(["TEMP TABLE functioning_hour_rentals<br/>отдельные значения, 8 465 строк"])
+    input(["TEMP TABLE hourly_rentals<br/>calculate_metrics.ipynb, ячейка input"])
+    overall(["TEMP TABLE metrics_overall<br/>общий итог, 1 строка<br/>calculate_metrics.ipynb, ячейка overall"])
+    main(["TEMP TABLE metrics_by_day_type_hour<br/>основная группировка, 72 строки<br/>calculate_metrics.ipynb, ячейка main-grouping"])
+    refined(["TEMP TABLE metrics_by_season_day_type_hour<br/>уточняющая группировка, 288 строк<br/>calculate_metrics.ipynb, ячейка refined-grouping"])
+    values(["TEMP TABLE functioning_hour_rentals<br/>отдельные значения, 8 465 строк<br/>calculate_metrics.ipynb, ячейка values"])
 
     src -->|"DAG ingest_raw: HttpSensor ждёт источник, load_to_raw копирует байты без изменений"| raw
     fallback -.->|"ручная загрузка, если источник недоступен"| raw
     raw -->|"заголовок Latin-1 через csv_header, данные read_csv со 2-й строки, все поля как строки"| raw_data
     raw_data -->|"разбор даты, часа и числа аренд; 9 правил качества как признаки нарушений"| checked
-    checked -->|"нарушено критическое правило: 14 исходных полей + причины"| quarantine
-    checked -->|"нет критических нарушений: snake_case, явные типы, флаг влажности"| staging
-    staging -->|"8 из 15 полей без фильтра и JOIN; вычислены rental_isodow и day_type"| mart_build
+    checked -->|"нарушено критическое правило: 14 исходных полей + причины"| quarantine_data
+    checked -->|"нет критических нарушений: snake_case, явные типы, флаг влажности"| staging_data
+    quarantine_data -->|"COPY в Parquet (0 строк, схема из 16 полей)"| quarantine
+    staging_data -->|"COPY в Parquet, перечитывание и проверка баланса"| staging
+    staging -->|"read_parquet всех строк"| staging_view
+    staging_view -->|"8 из 15 полей без фильтра и JOIN; вычислены rental_isodow и day_type"| mart_build
     mart_build -->|"COPY в Parquet, перечитывание и 34 проверки"| mart
     mart -->|"read_parquet всех 8 760 строк"| input
     input -->|"метрики по всем строкам"| overall
