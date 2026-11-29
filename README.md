@@ -19,6 +19,7 @@
   `hourly_rentals` - `s3://mart/seoul_bike_sharing/source_ingested_on=<логическая_дата>/hourly_rentals.parquet`.
 - Метрики: [notebooks/calculate_metrics.ipynb](notebooks/calculate_metrics.ipynb) и [docs/metrics.md](docs/metrics.md);
   результаты - временные таблицы DuckDB в памяти ноутбука.
+- Происхождение данных: [docs/lineage.md](docs/lineage.md) - схема от источника до результатов расчёта метрик.
 
 ## Контур данных
 
