@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: staging
+    description: Часы наблюдений, прошедшие критические правила качества ЛР № 3, с нормализованными именами и типами.
+    columns:
+      - name: rental_date
+        data_tests: [not_null]
+      - name: rental_hour
+        data_tests: [not_null]
+      - name: rented_bike_count
+        data_tests: [not_null]
+      - name: season
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Winter", "Spring", "Summer", "Autumn"]
+      - name: is_holiday
+        data_tests: [not_null]
+      - name: is_functioning_hour
+        data_tests: [not_null]
+  - name: quarantine
+    description: Одна строка на исключённую запись с указанием всех нарушенных критических правил и причин.
+  - name: hourly_rentals
+    description: Витрина ЛР № 4 — один час наблюдения городской системы проката в одну дату снимка.
+    columns:
+      - name: rental_date
+        data_tests: [not_null]
+      - name: rental_hour
+        data_tests: [not_null]
+      - name: day_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["workday", "weekend", "holiday"]
+  - name: metrics_overall
+    description: Общий итог метрик спроса по всей витрине.
+  - name: metrics_by_day_type_hour
+    description: Основная группировка метрик спроса по типу дня и часу суток за весь период (72 группы).
+  - name: metrics_by_season_day_type_hour
+    description: Уточняющая группировка метрик спроса по сезону, типу дня и часу суток (288 групп).
+  - name: functioning_hour_rentals
+    description: Отдельные значения числа аренд за каждый рабочий час для анализа распределения в ЛР № 7.

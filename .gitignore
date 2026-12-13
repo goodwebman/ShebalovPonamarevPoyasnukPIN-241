@@ -1,5 +1,5 @@
 .env
-dbt/profiles.yml
+dbt/.user.yml
 .idea/
 .venv/
 __pycache__/
