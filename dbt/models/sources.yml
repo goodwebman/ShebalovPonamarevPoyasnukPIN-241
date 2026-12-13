@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Неизменяемый снимок источника в raw-слое SeaweedFS для одной логической даты загрузки.
+    tables:
+      - name: seoul_bike_data
+        identifier: seoul_bike_data
+        tags: [raw]
+        description: >
+          Файл SeoulBikeData.csv из UCI Machine Learning Repository, загруженный DAG ingest_raw:
+          одна строка - один час одной даты с 2017-12-01 по 2018-11-30. Заголовок записан в
+          Latin-1 (символ °), а DuckDB 1.1 читает CSV только в UTF-8, поэтому первая строка
+          пропускается, имена 14 столбцов задаются явно, как в ноутбуке ЛР № 3, а все значения
+          читаются как строки: правила качества проверяют исходный текст.
+        config:
+          meta:
+            external_location: >-
+              read_csv('s3://raw/seoul_bike_sharing/ingested_on={{ var("source_ingested_on") }}/SeoulBikeData.csv',
+              header = false, skip = 1, all_varchar = true, hive_partitioning = false,
+              names = ['Date', 'Rented Bike Count', 'Hour', 'Temperature(°C)', 'Humidity(%)',
+              'Wind speed (m/s)', 'Visibility (10m)', 'Dew point temperature(°C)',
+              'Solar Radiation (MJ/m2)', 'Rainfall(mm)', 'Snowfall (cm)', 'Seasons', 'Holiday',
+              'Functioning Day'])
