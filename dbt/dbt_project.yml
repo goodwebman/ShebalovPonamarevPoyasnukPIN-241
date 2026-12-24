@@ -11,9 +11,8 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 clean-targets: ["target", "dbt_packages", "logs"]
 
-# В :memory:-режиме dbt заново регистрирует внешние upstream-модели как views.
-on-run-start:
-  - "{{ register_upstream_external_models() }}"
+vars:
+  small_group_min_hours: 10
 
 models:
   itad_labs:
@@ -21,7 +20,17 @@ models:
       +tags: ["staging"]
       +materialized: external
       +format: parquet
+      +docs:
+        node_color: "#4E6D5B"
     marts:
       +tags: ["mart"]
       +materialized: external
       +format: parquet
+    metrics:
+      +tags: ["mart"]
+      +materialized: external
+      +format: parquet
+
+data_tests:
+  +docs:
+    node_color: "#808080"
