@@ -20,6 +20,8 @@
 - Метрики: [notebooks/calculate_metrics.ipynb](notebooks/calculate_metrics.ipynb) и [docs/metrics.md](docs/metrics.md);
   результаты - временные таблицы DuckDB в памяти ноутбука.
 - Происхождение данных: [docs/lineage.md](docs/lineage.md) - схема от источника до результатов расчёта метрик.
+- Визуальный отчёт: [docs/visual_analysis.md](docs/visual_analysis.md); графики строит раздел ЛР № 7 ноутбука
+  `notebooks/calculate_metrics.ipynb` и сохраняет в `reports/figures/`.
 
 ## Контур данных
 
